@@ -1,0 +1,61 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>i164 Phone Events Demo Plugin</title>
+
+  <style></style>
+	</head>
+
+<body>
+	<h1>i164 Phone Demo Plugin</h1>
+	<p>rendererInstanceId: <span id="rendererInstanceId"></span></p>
+
+	<script>
+		const rendererInstanceId = window.rendererInstanceId;
+		document.getElementById('rendererInstanceId').textContent = rendererInstanceId;
+
+		function handlePhoneEvent(message) {
+			console.log('[renderer] handlePhoneEvent:', JSON.stringify(message));
+		}
+
+		function handleSpeechEvent(message) {
+			console.log('[renderer] handleSpeechEvent:', JSON.stringify(message));
+		}
+
+		window.addEventListener('load', () => {
+			console.log('[renderer] load:', rendererInstanceId);			
+		});
+
+		/**
+		if (window.voxtopAPI && window.voxtopAPI.phone) {
+			console.log('[renderer] voxtopAPI.phone is available');
+			
+			const unsubscribePhoneEvents = window.voxtopAPI.phone.onEvent(handlePhoneEvent);
+			
+			window.addEventListener('unload', () => {
+				console.log('[renderer] unload:', rendererInstanceId);
+				unsubscribePhoneEvents();
+			});
+		} else {
+			console.error('[renderer] voxtopAPI.phone is not available');
+		}
+		*/
+		if (window.voxtopAPI && window.voxtopAPI.speech) {
+			console.log('[renderer] voxtopAPI.speech is available');
+			
+			const unsubscribeSpeechEvents = window.voxtopAPI.speech.onEvent(handleSpeechEvent);
+			
+			window.addEventListener('unload', () => {
+				console.log('[renderer] unload:', rendererInstanceId);
+				unsubscribeSpeechEvents();
+			});
+		} else {
+			console.error('[renderer] voxtopAPI.speech is not available');
+		}
+
+	</script>
+</body>
+</html>

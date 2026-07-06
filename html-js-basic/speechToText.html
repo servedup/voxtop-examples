@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>i164 Speech-to-Text Demo Plugin</title>
+
+  <style>
+    :root {
+      --bg: #101418;
+      --panel: #171d23;
+      --panel-2: #1f2730;
+      --text: #f3f7fb;
+      --muted: #9caab7;
+      --accent: #64d2ff;
+      --final: #5ee08a;
+      --partial: #ffd166;
+      --danger: #ff6b6b;
+      --border: #2d3844;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b2834 0%, var(--bg) 42%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      height: 100vh;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 16px currentColor;
+    }
+
+    .status.connected .status-dot {
+      background: var(--final);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: #123344;
+      border-color: #245a73;
+    }
+
+    button.danger {
+      background: #3a1e24;
+      border-color: #6b303b;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stat strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+    }
+
+    .script-panel,
+    .details-panel {
+      min-height: 0;
+      background: rgba(23, 29, 35, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .script {
+      height: calc(100% - 45px);
+      overflow-y: auto;
+      padding: 18px;
+      scroll-behavior: smooth;
+    }
+
+    .empty {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+      padding: 30px;
+    }
+
+    .message {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      animation: appear 180ms ease-out;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge.final {
+      color: #112318;
+      background: var(--final);
+    }
+
+    .badge.partial {
+      color: #2a2000;
+      background: var(--partial);
+    }
+
+    .transcript {
+      font-size: 22px;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
+
+    .transcript.partial {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .call-info {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .details {
+      height: calc(100% - 45px);
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .current-transcript {
+      background: rgba(100, 210, 255, 0.08);
+      border: 1px solid rgba(100, 210, 255, 0.18);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .current-transcript-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .current-transcript-text {
+      font-size: 16px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #d6e2ec;
+      background: #0b0f13;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    code {
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        height: auto;
+        min-height: 100vh;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .script-panel {
+        min-height: 520px;
+      }
+
+      .details-panel {
+        min-height: 360px;
+      }
+
+      .stats {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Speech-to-Text Plugin Demo</h1>
+        <div class="subtitle">
+          Consumes <code>window.voxtopAPI.speech.onEvent(callback)</code> and renders transcript messages as a scrolling script.
+        </div>
+      </div>
+
+      <div id="connectionStatus" class="status">
+        <span class="status-dot"></span>
+        <span id="connectionText">Checking API...</span>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <button id="startButton" class="primary">Start speech</button>
+      <button id="stopButton">Stop speech</button>
+      <button id="demoButton">Inject demo message</button>
+      <button id="clearButton" class="danger">Clear</button>
+
+      <div class="stats">
+        <div class="stat">Messages: <strong id="messageCount">0</strong></div>
+        <div class="stat">Final: <strong id="finalCount">0</strong></div>
+        <div class="stat">Session: <strong id="sessionId">—</strong></div>
+      </div>
+    </section>
+
+    <main>
+      <section class="script-panel">
+        <div class="panel-header">
+          <div class="panel-title">Transcript Script</div>
+          <div id="latestTime" class="message-meta">No messages yet</div>
+        </div>
+
+        <div id="script" class="script">
+          <div id="emptyState" class="empty">
+            <div>
+              <strong>Waiting for speech-to-text events</strong><br />
+              When messages arrive, each transcript will appear here.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="details-panel">
+        <div class="panel-header">
+          <div class="panel-title">Current State</div>
+        </div>
+
+        <div class="details">
+          <div class="current-transcript">
+            <div class="current-transcript-label">Combined final transcript</div>
+            <div id="combinedTranscript" class="current-transcript-text">—</div>
+          </div>
+
+          <div class="current-transcript">
+            <div class="current-transcript-label">Latest partial</div>
+            <div id="latestPartial" class="current-transcript-text">—</div>
+          </div>
+
+          <div class="current-transcript-label">Latest raw message</div>
+          <pre id="rawMessage">{}</pre>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      This demo expects the host preload to expose <code>window.voxtopAPI.speech.start</code>,
+      <code>window.voxtopAPI.speech.stop</code>, and <code>window.voxtopAPI.speech.onEvent</code>.
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+			appInfo: null,
+      apiAvailable: false,
+      unsubscribeSpeechEvents: null,
+			unsubscribeExtensionEvents: null,
+      activeSessionId: null,
+      lastSequence: 0,
+      messageCount: 0,
+      finalCount: 0,
+      finalTranscriptParts: []
+    }
+
+    const elements = {
+      connectionStatus: document.getElementById('connectionStatus'),
+      connectionText: document.getElementById('connectionText'),
+      startButton: document.getElementById('startButton'),
+      stopButton: document.getElementById('stopButton'),
+      demoButton: document.getElementById('demoButton'),
+      clearButton: document.getElementById('clearButton'),
+      script: document.getElementById('script'),
+      emptyState: document.getElementById('emptyState'),
+      messageCount: document.getElementById('messageCount'),
+      finalCount: document.getElementById('finalCount'),
+      sessionId: document.getElementById('sessionId'),
+      latestTime: document.getElementById('latestTime'),
+      combinedTranscript: document.getElementById('combinedTranscript'),
+      latestPartial: document.getElementById('latestPartial'),
+      rawMessage: document.getElementById('rawMessage')
+    }
+
+		function hasExtensionApi() {
+			return Boolean(
+				window.voxtopAPI &&
+				window.voxtopAPI.extension &&
+				typeof window.voxtopAPI.extension.getInfo === 'function'
+			)
+		}
+
+    function hasSpeechApi() {
+      return Boolean(
+        window.voxtopAPI &&
+        window.voxtopAPI.speech &&
+        typeof window.voxtopAPI.speech.onEvent === 'function'
+      )
+    }
+
+    function setConnectionStatus(connected, text) {
+      elements.connectionStatus.classList.toggle('connected', connected)
+      elements.connectionText.textContent = text
+    }
+
+    function setButtons() {
+      elements.startButton.disabled = !state.apiAvailable || typeof window.voxtopAPI.speech.start !== 'function'
+      elements.stopButton.disabled = !state.apiAvailable || typeof window.voxtopAPI.speech.stop !== 'function'
+    }
+
+    function formatTime(value) {
+      if (!value) return '—'
+
+      const date = new Date(value)
+
+      if (Number.isNaN(date.getTime())) {
+        return value
+      }
+
+      return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      })
+    }
+
+    const allowedSpeechEventSources = new Set(['voxtop-phone', 'voxtop-microphone'])
+
+    function isObject(value) {
+      return Boolean(value && typeof value === 'object' && !Array.isArray(value))
+    }
+
+    function unwrapSpeechEventMessage(message) {
+			console.log('unwrapSpeechEventMessage:', message)
+      if (!isObject(message)) {
+        console.warn('Ignoring malformed speech event message:', message)
+        return null
+      }
+
+      /*
+       * Current host format:
+       * {
+       *   type: 'speechToText',
+       *   source: 'voxtop' | 'phone',
+       *   event: 'message',
+       *   data: { ...original speechToText event... }
+       * }
+       */
+      if (message.eventType && message.eventType.startsWith('speech.speechToText')) {
+        if (!allowedSpeechEventSources.has(message.source)) {
+          console.warn('Ignoring speech event from unknown source:', message)
+          return null
+        }
+
+        if (message.eventType !== 'speech.speechToText.message') {
+          console.warn('Ignoring non-message speech event:', message)
+          return null
+        }
+
+        if (!isObject(message.data)) {
+          console.warn('Ignoring speech event with invalid data:', message)
+          return null
+        }
+
+        return {
+          event: message.data,
+          rawMessage: message,
+          source: message.source
+        }
+      }
+
+      /*
+       * Backwards compatibility for older hosts that still send the original
+       * speechToText.* payload directly.
+       */
+      return {
+        event: message,
+        rawMessage: message,
+        source: null
+      }
+    }
+
+    function getEventKind(event) {
+      if (event.isFinal || event.type === 'speechToText.transcript.final') {
+        return 'final'
+      }
+
+      return 'partial'
+    }
+
+    function removeEmptyState() {
+      if (elements.emptyState) {
+        elements.emptyState.remove()
+        elements.emptyState = null
+      }
+    }
+
+    function updateStats(event) {
+      elements.messageCount.textContent = String(state.messageCount)
+      elements.finalCount.textContent = String(state.finalCount)
+      elements.sessionId.textContent = state.activeSessionId || '—'
+      elements.latestTime.textContent = event.receivedAt
+        ? `Latest: ${formatTime(event.receivedAt)}`
+        : 'Latest message received'
+    }
+
+    function updateTranscriptState(event, kind) {
+      if (kind === 'final') {
+        state.finalTranscriptParts.push(event.transcript || '')
+        elements.combinedTranscript.textContent = state.finalTranscriptParts.join(' ').trim() || '—'
+        elements.latestPartial.textContent = '—'
+        return
+      }
+
+      elements.latestPartial.textContent = event.transcript || '—'
+    }
+
+    function renderRawMessage(message) {
+      elements.rawMessage.textContent = JSON.stringify(message, null, 2)
+    }
+
+    function renderScriptMessage(event) {
+      removeEmptyState()
+
+      const kind = getEventKind(event)
+      const message = document.createElement('article')
+      message.className = 'message'
+
+      const meta = document.createElement('div')
+      meta.className = 'message-meta'
+
+      const badge = document.createElement('div')
+      badge.className = `badge ${kind}`
+      badge.textContent = kind
+
+      const sequence = document.createElement('div')
+      sequence.textContent = `#${event.sequence ?? '—'}`
+
+      const time = document.createElement('div')
+      time.textContent = formatTime(event.receivedAt)
+
+      meta.appendChild(badge)
+      meta.appendChild(sequence)
+      meta.appendChild(time)
+
+      const body = document.createElement('div')
+
+      const transcript = document.createElement('div')
+      transcript.className = `transcript ${kind}`
+      transcript.textContent = event.transcript || '[empty transcript]'
+
+      const callInfo = document.createElement('div')
+      callInfo.className = 'call-info'
+
+      const call = event.call || {}
+
+      callInfo.textContent = [
+        event.messageSource ? `message source: ${event.messageSource}` : null,
+        call.direction ? `direction: ${call.direction}` : null,
+        call.source ? `call source: ${call.source}` : null,
+        call.tenant ? `tenant: ${call.tenant}` : null
+      ].filter(Boolean).join(' · ')
+
+      body.appendChild(transcript)
+
+      if (callInfo.textContent) {
+        body.appendChild(callInfo)
+      }
+
+      message.appendChild(meta)
+      message.appendChild(body)
+
+      elements.script.appendChild(message)
+      elements.script.scrollTop = elements.script.scrollHeight
+    }
+
+    function handleSpeechEvent(message) {
+      const unpackedMessage = unwrapSpeechEventMessage(message)
+
+      if (!unpackedMessage) {
+        return
+      }
+
+      const event = unpackedMessage.event
+      event.messageSource = unpackedMessage.source
+
+      if (!message.eventType || !message.eventType.startsWith('speech.speechToText.')) {
+        console.warn('Ignoring non speech-to-text event:', message,event.eventType)
+        return
+      }
+
+      if (event.sessionId && !state.activeSessionId) {
+        state.activeSessionId = event.sessionId
+      }
+
+      /*
+       * Ignore stale messages for the current session.
+       * This is useful if the host sends partial/final messages quickly.
+       */
+      if (
+        event.sessionId &&
+        state.activeSessionId &&
+        event.sessionId === state.activeSessionId &&
+        typeof event.sequence === 'number' &&
+        event.sequence <= state.lastSequence
+      ) {
+        console.warn('Ignoring stale speech event:', event)
+        return
+      }
+
+      if (
+        event.sessionId === state.activeSessionId &&
+        typeof event.sequence === 'number'
+      ) {
+        state.lastSequence = event.sequence
+      }
+
+      const kind = getEventKind(event)
+
+      state.messageCount += 1
+
+      if (kind === 'final') {
+        state.finalCount += 1
+      }
+
+      renderScriptMessage(event)
+      updateTranscriptState(event, kind)
+      renderRawMessage(unpackedMessage.rawMessage)
+      updateStats(event)
+    }
+
+    async function startSpeech() {
+      if (!window.voxtopAPI?.speech?.start) {
+        return
+      }
+
+      try {
+        const result = await window.voxtopAPI.speech.start({
+          language: 'en-GB',
+          interimResults: true
+        })
+
+        if (result && result.sessionId) {
+          state.activeSessionId = result.sessionId
+          state.lastSequence = 0
+          elements.sessionId.textContent = result.sessionId
+        }
+
+        console.log('Speech started:', result)
+      } catch (err) {
+        console.error('Failed to start speech:', err)
+        alert(`Failed to start speech: ${err.message}`)
+      }
+    }
+
+    async function stopSpeech() {
+      if (!window.voxtopAPI?.speech?.stop) {
+        return
+      }
+
+      try {
+        const result = await window.voxtopAPI.speech.stop()
+        console.log('Speech stopped:', result)
+      } catch (err) {
+        console.error('Failed to stop speech:', err)
+        alert(`Failed to stop speech: ${err.message}`)
+      }
+    }
+
+    function clearMessages() {
+      state.activeSessionId = null
+      state.lastSequence = 0
+      state.messageCount = 0
+      state.finalCount = 0
+      state.finalTranscriptParts = []
+
+      elements.script.innerHTML = `
+        <div id="emptyState" class="empty">
+          <div>
+            <strong>Waiting for speech-to-text events</strong><br />
+            When messages arrive, each transcript will appear here.
+          </div>
+        </div>
+      `
+
+      elements.emptyState = document.getElementById('emptyState')
+      elements.messageCount.textContent = '0'
+      elements.finalCount.textContent = '0'
+      elements.sessionId.textContent = '—'
+      elements.latestTime.textContent = 'No messages yet'
+      elements.combinedTranscript.textContent = '—'
+      elements.latestPartial.textContent = '—'
+      elements.rawMessage.textContent = '{}'
+    }
+
+    function injectDemoMessage() {
+      const sessionId = state.activeSessionId || `mic-test-${Date.now()}`
+      const sequence = state.lastSequence + 1
+
+      handleSpeechEvent({
+        type: 'speechToText',
+        source: sequence % 2 === 0 ? 'phone' : 'voxtop',
+        event: 'message',
+        data: {
+          type: 'speechToText.transcript.final',
+          sessionId,
+          sequence,
+          receivedAt: new Date().toISOString(),
+          call: {
+            id: sessionId,
+            source: 'electron-vue',
+            tenant: 'test',
+            direction: 'mic'
+          },
+          transcript: demoTranscript(sequence),
+          isFinal: true
+        }
+      })
+    }
+
+    function demoTranscript(sequence) {
+      const lines = [
+        'hello there i want this to be',
+        'a simple plugin demo showing messages as they arrive',
+        'each final transcript appears like a script on the screen',
+        'developers can inspect the raw message on the right hand side',
+        'and this is enough to understand the speech to text event api'
+      ]
+
+      return lines[(sequence - 1) % lines.length]
+    }
+
+    function subscribeToSpeechEvents() {
+      if (!hasSpeechApi()) {
+        state.apiAvailable = false
+        setConnectionStatus(false, 'voxtopAPI unavailable')
+        setButtons()
+        return
+      }
+
+      state.apiAvailable = true
+      setConnectionStatus(true, `Connected to voxtopAPI v${window.voxtopAPI.version || 'unknown'}`)
+      setButtons()
+
+      if (state.unsubscribeSpeechEvents) {
+        state.unsubscribeSpeechEvents()
+      }
+
+      state.unsubscribeSpeechEvents = window.voxtopAPI.speech.onEvent(handleSpeechEvent)
+    }
+
+		function subscribeToExtensionEvents() {
+			if (!hasExtensionApi()) {
+				console.warn('voxtopAPI.extension unavailable, skipping extension event subscription')
+				return
+			}
+
+			if (state.unsubscribeExtensionEvents) {
+				state.unsubscribeExtensionEvents()
+			}
+
+			state.unsubscribeExtensionEvents = window.voxtopAPI.extension.onEvent((event) => {
+				console.log('Received extension event:', event)
+			})
+
+
+		}
+
+    elements.startButton.addEventListener('click', startSpeech)
+    elements.stopButton.addEventListener('click', stopSpeech)
+    elements.clearButton.addEventListener('click', clearMessages)
+    elements.demoButton.addEventListener('click', injectDemoMessage)
+
+    window.addEventListener('beforeunload', () => {
+			console.log('Cleaning up before unload...')
+      if (state.unsubscribeSpeechEvents) {
+        state.unsubscribeSpeechEvents()
+      }
+      if (state.unsubscribeExtensionEvents) {
+        state.unsubscribeExtensionEvents()
+      }
+    })
+
+		async function getAppInfo() {
+			if (!window.voxtopAPI) {
+				console.warn('voxtopAPI not available, skipping config installation')
+				return null
+			}
+
+			try {
+				const appInfo = await window.voxtopAPI.extension.getInfo()
+
+				console.log('App info:', appInfo)				
+				console.log('Installation ID:', appInfo.installationId)
+
+
+				return appInfo
+			} catch (err) {
+				console.error('Failed to get app info:', err)
+				return null
+			}
+		}
+
+		function installConfig() {
+			if (!window.voxtopAPI) {
+				console.warn('voxtopAPI not available, skipping config installation')
+				return
+			}
+
+			window.voxtopAPI.speech.installConfig({
+						installationId: state.appInfo.installationId,						
+						configId: 'test',
+						editable: false,
+						deletable: false,
+						displayText: "Dan Config",				
+						interim_results: false,
+						endpointing: "10",
+						language: "en-GB",
+						detect_language: false,
+						punctuate: true,
+						smart_format: true,
+						numerals: true,
+						measurements: true,
+						filler_words: true,
+						profanity_filter: true,		
+						detect_entities: false,
+						diarize: false,
+						dictation: false,
+						mode: "general",
+						// Repeatable string params
+						search: [],
+						replace: [],
+						redact: [],
+						keyterm: [],					
+					})
+		}
+		
+		async function initialisePlugin() {
+			const appInfo = await getAppInfo()
+
+			if (!appInfo) {
+				return
+			}
+			state.appInfo = appInfo
+			installConfig()
+			subscribeToSpeechEvents()
+			subscribeToExtensionEvents()
+		}
+
+		initialisePlugin()
+
+		const rendererInstanceId =
+  globalThis.__rendererInstanceId ||
+  crypto.randomUUID();
+
+globalThis.__rendererInstanceId = rendererInstanceId;
+
+console.log('[renderer] instance:', rendererInstanceId);
+
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('[renderer] DOMContentLoaded:', rendererInstanceId);
+});
+
+window.addEventListener('load', () => {
+  console.log('[renderer] load:', rendererInstanceId);
+});
+
+document.addEventListener('visibilitychange', () => {
+  console.log(
+    '[renderer] visibilitychange:',
+    document.visibilityState,
+    'instance:',
+    rendererInstanceId
+  );
+});
+
+window.addEventListener('beforeunload', () => {
+  console.log('[renderer] beforeunload:', rendererInstanceId);
+});
+
+window.addEventListener('pagehide', () => {
+  console.log('[renderer] pagehide:', rendererInstanceId);
+});
+
+window.addEventListener('unload', () => {
+  console.log('[renderer] unload:', rendererInstanceId);
+});
+  </script>
+</body>
+</html>
