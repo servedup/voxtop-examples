@@ -1,0 +1,10 @@
+{
+  "name": "voxtop-html-js-basic",
+  "compatibility_date": "2026-09-01",
+
+  // This example does not require a Worker runtime.
+  // Cloudflare will serve the files in this directory as static assets.
+  "assets": {
+    "directory": "."
+  }
+}

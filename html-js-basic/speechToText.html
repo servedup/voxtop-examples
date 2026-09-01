@@ -844,6 +844,7 @@
 
 			try {
 				const appInfo = await window.voxtopAPI.extension.getInfo()
+				//window.voxtopAPI.extension.openDevTools();
 
 				console.log('App info:', appInfo)				
 				console.log('Installation ID:', appInfo.installationId)
